@@ -475,8 +475,6 @@ function draw(){
   if(IN.waiting){const a=.5+.5*Math.sin(now/180);for(const n of IN.waiting){if(IN.hit.has(n))continue;const k=geo.x[n.m];if(!k)continue;
     cx.globalAlpha=.35+.5*a;rr(k.x+2*dpr,ky+2*dpr,k.w-4*dpr,(isBlack(n.m)?kh*.62:kh)-6*dpr,5*dpr);cx.lineWidth=4*dpr;cx.strokeStyle=colors[colIdx(n.m)];cx.stroke();cx.globalAlpha=1}
     cx.font=`800 ${18*dpr}px Nunito,sans-serif`;cx.fillStyle='#fff';cx.textAlign='center';cx.fillText('Toca: '+IN.waiting.filter(n=>!IN.hit.has(n)).map(n=>NAMES[n.m%12]).join(' + '),W/2,rollH*.2);cx.textAlign='left'}
-  if(IN.used){const f=14*dpr;cx.font=`800 ${f}px Nunito,sans-serif`;const t1='Certas '+IN.ok,t2='Erradas '+IN.bad,w1=cx.measureText(t1).width,w2=cx.measureText(t2).width,pw=w1+w2+30*dpr;
-    rr(W-pw-8*dpr,6*dpr,pw,f+12*dpr,10*dpr);cx.fillStyle='#000c';cx.fill();cx.fillStyle='#22c55e';cx.fillText(t1,W-pw+2*dpr,f+6*dpr);cx.fillStyle='#ef4444';cx.fillText(t2,W-w2-18*dpr,f+6*dpr)}
   // count-in text
   if(t<pStart(S.part)&&S.playing){const left=Math.ceil(pStart(S.part)-t);cx.font=`800 ${60*dpr}px Nunito,sans-serif`;cx.textAlign='center';cx.fillStyle='#ffd23f';cx.fillText(left,W/2,rollH*.45);cx.textAlign='left'}
 }
@@ -485,7 +483,11 @@ function draw(){
 function tick(now){
   if(S.playing&&S.song){
     const dt=Math.min(.1,(now-S.last)/1000);S.last=now;
-    let t0=S.t;const bps=tempoAt(Math.max(0,t0))/60*prefs.speed;let t1=t0+dt*bps;
+    let t0=S.t;let bps=tempoAt(Math.max(0,t0))/60*prefs.speed;
+    // wait mode: once she has played, get to her next note quickly (at most ~0.4 s away)
+    if(prefs.wait&&t0>=pStart(S.part)){const nx=S.song.notes.find(n=>handOn(n.h)&&!IN.hit.has(n)&&n.s>=t0-1e-6);
+      if(nx){const gap=Math.min(nx.s,pEnd(S.part))-t0;if(gap>0)bps=Math.max(bps,gap/.4)}}
+    let t1=t0+dt*bps;
     // clicks: count-in before the part, metronome if on
     for(let b=S.fresh?Math.ceil(t0-1e-6):Math.floor(t0)+1;b<=t1;b++){
       if(b<pStart(S.part))click(Math.abs(b-(pStart(S.part)-leadIn()))<1e-6);
